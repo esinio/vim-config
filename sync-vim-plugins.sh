@@ -1,22 +1,35 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -u
 
-updateVIM(){
-    echo "git pull vim-airline"
-    git -C ${HOME}/.vim/pack/plugins/start/vim-airline pull --rebase
-    
-    echo "git pull vim-fugitive"
-    git -C ${HOME}/.vim/pack/plugins/start/vim-fugitive pull
-    
-    echo "git pull vim-go"
-    git -C ${HOME}/.vim/pack/plugins/start/vim-go pull
+PLUGIN_DIR="${HOME}/.vim/pack/plugins/start"
+PLUGINS=(
+  "vim-airline"
+  "vim-fugitive"
+  "vim-go"
+  "nerdtree"
+  "catppuccin"
+)
 
-    echo "git pull nerdtree"
-    git -C ${HOME}/.vim/pack/plugins/start/nerdtree pull
+update_vim() {
+  local failed=0
 
-    echo "git pull catppuccin"
-    git -C ${HOME}/.vim/pack/plugins/start/catppuccin pull
+  for plugin in "${PLUGINS[@]}"; do
+    local repo="${PLUGIN_DIR}/${plugin}"
+    echo "==> Updating ${plugin}"
+
+    if [ ! -d "${repo}/.git" ]; then
+      echo "SKIP: ${repo} 不是 git 仓库" >&2
+      failed=1
+      continue
+    fi
+
+    if ! git -C "${repo}" pull --rebase --autostash; then
+      echo "FAIL: ${plugin} 更新失败" >&2
+      failed=1
+    fi
+  done
+
+  return "${failed}"
 }
 
-{
-updateVIM
-}
+update_vim
